@@ -11,7 +11,13 @@
 #   --dry-run    : with --deps, only print what would be installed (apt-get -s, no sudo) and exit
 set -euo pipefail
 
-REPO_DIR="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")" && pwd)"
+SOURCE="${BASH_SOURCE[0]}"
+while [ -L "$SOURCE" ]; do
+  DIR="$(cd -P "$(dirname "$SOURCE")" && pwd)"
+  SOURCE="$(readlink "$SOURCE")"
+  case "$SOURCE" in /*) ;; *) SOURCE="$DIR/$SOURCE" ;; esac
+done
+REPO_DIR="$(cd -P "$(dirname "$SOURCE")" && pwd)"
 MODE=link
 CORE=yes
 DEPS=no
@@ -31,7 +37,86 @@ for arg in "$@"; do
 done
 [ "$DRY" = no ] || [ "$DEPS" = yes ] || { echo "--dry-run only works together with --deps" >&2; exit 2; }
 
-[ "$(uname -s)" = Linux ] || { echo "This bundle is for Linux only" >&2; exit 1; }
+
+# --- macOS (Apple Silicon) ----------------------------------------------
+if [ "$(uname -s)" = Darwin ]; then
+  [ "$DEPS" = no ] || { echo "--deps is Linux-only (apt packages)" >&2; exit 2; }
+  case "$(uname -m)" in
+    arm64) ;;
+    x86_64)
+      if [ "$(sysctl -n hw.optional.arm64 2>/dev/null || true)" = 1 ]; then :; else
+        echo "Intel Macs aren't supported by Herdr.app; build from source: https://github.com/herdrdev/herdr-app" >&2; exit 1; fi ;;
+    *) echo "Unsupported architecture: $(uname -m)" >&2; exit 1 ;;
+  esac
+  SRC="$REPO_DIR/macos-arm64"
+  [ -x "$SRC/Herdr.app/Contents/MacOS/Herdr" ] || { echo "Missing $SRC/Herdr.app" >&2; exit 1; }
+  [ -x "$SRC/herdr-core/herdr-core" ] || { echo "Missing $SRC/herdr-core/herdr-core" >&2; exit 1; }
+  BIN_DIR="$HOME/.local/bin"
+  STATE="$HOME/.local/share/herdr-app-offline"
+  mkdir -p "$BIN_DIR" "$STATE" "$HOME/Applications"
+  APP="$HOME/Applications/Herdr.app"
+  rm -rf "$APP.new"
+  cp -a "$SRC/Herdr.app" "$APP.new"
+  # Official installer: never modify a Developer-ID-signed bundle; ad-hoc/unsigned
+  # builds get LSEnvironment PATH injected and are re-signed ad hoc.
+  signed=false
+  if signature=$(/usr/bin/codesign -dvv "$APP.new" 2>&1); then
+    if printf '%s\n' "$signature" | grep -q '^Authority=Developer ID Application:'; then
+      signed=true
+    elif ! printf '%s\n' "$signature" | grep -qx 'Signature=adhoc'; then
+      echo "cannot determine app signature: $signature" >&2; exit 1
+    fi
+  elif ! printf '%s\n' "$signature" | grep -q ': code object is not signed at all$'; then
+    echo "cannot determine app signature: $signature" >&2; exit 1
+  fi
+  if [ "$signed" = true ]; then
+    /usr/bin/codesign --verify --deep --strict "$APP.new" || { echo "invalid app signature" >&2; exit 1; }
+  else
+    /usr/libexec/PlistBuddy -c "Add :LSEnvironment:PATH string $BIN_DIR:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin" "$APP.new/Contents/Info.plist"
+    /usr/bin/codesign --force --sign - "$APP.new" >/dev/null 2>&1
+  fi
+  touch "$APP.new/.installed-by-herdr-app-offline"
+  rm -rf "$APP"
+  mv "$APP.new" "$APP"
+  ln -sfn "$APP/Contents/MacOS/Herdr" "$BIN_DIR/herdr-app"
+  /System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister -f "$APP" 2>/dev/null || true
+  CORE_MSG="skipped (--no-core)"
+  if [ "$CORE" = yes ]; then
+    NEW="$SRC/herdr-core/herdr-core"
+    NEW_VER="$("$NEW" --version 2>/dev/null | awk '{print $NF}')" || { echo "The bundled herdr-core does not run on this machine" >&2; exit 1; }
+    CORE_BIN="$BIN_DIR/herdr-core"
+    if [ -x "$CORE_BIN" ]; then
+      OLD_VER="$("$CORE_BIN" --version 2>/dev/null | awk '{print $NF}' || true)"
+      if [ -n "$OLD_VER" ] && [ "$OLD_VER" != "$NEW_VER" ] && [ "$(printf '%s\n%s\n' "$OLD_VER" "$NEW_VER" | sort -V | head -1)" = "$OLD_VER" ]; then
+        "$CORE_BIN" update --from "$NEW" >/dev/null
+        CORE_MSG="upgraded $OLD_VER -> $NEW_VER ($CORE_BIN)"
+      else
+        CORE_MSG="kept existing ${OLD_VER:-?} ($CORE_BIN)"
+      fi
+    elif command -v herdr-core >/dev/null 2>&1; then
+      CORE_MSG="kept existing $(command -v herdr-core) (not managed here)"
+    else
+      cp "$NEW" "$CORE_BIN.new"; chmod 755 "$CORE_BIN.new"; mv -f "$CORE_BIN.new" "$CORE_BIN"
+      touch "$STATE/core-installed"
+      CORE_MSG="installed $NEW_VER ($CORE_BIN)"
+    fi
+    if [ -x "$CORE_BIN" ] && ! command -v hc >/dev/null 2>&1 && [ ! -e "$BIN_DIR/hc" ] && [ ! -L "$BIN_DIR/hc" ]; then
+      ln -s herdr-core "$BIN_DIR/hc"; touch "$STATE/hc-link-installed"
+    fi
+  fi
+  echo "Herdr installed (macOS arm64)"
+  echo "  app      : $APP"
+  echo "  command  : $BIN_DIR/herdr-app"
+  echo "  core (hc): $CORE_MSG"
+  case ":$PATH:" in
+    *":$BIN_DIR:"*) ;;
+    *) echo; echo "NOTE: $BIN_DIR is not on your PATH. Add this to ~/.zshrc:"
+       echo "  export PATH=\"\$HOME/.local/bin:\$PATH\"" ;;
+  esac
+  exit 0
+fi
+
+[ "$(uname -s)" = Linux ] || { echo "Unsupported OS: $(uname -s)" >&2; exit 1; }
 case "$(uname -m)" in
   x86_64|amd64) ARCH=x86_64 ;;
   aarch64|arm64) ARCH=arm64 ;;

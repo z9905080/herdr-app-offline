@@ -11,13 +11,17 @@ STATE="$DATA/herdr-app-offline"
 APP="$DATA/herdr-app"
 
 link="$BIN_DIR/herdr-app"
-if [ -L "$link" ] && readlink "$link" | grep -q '/herdr-app/herdr-app$'; then
+if [ -L "$link" ] && readlink "$link" | grep -Eq '/(herdr-app/herdr-app|Herdr\.app/Contents/MacOS/Herdr)$'; then
   rm -f "$link" && echo "removed $link"
 fi
 [ -f "$APPS_DIR/herdr-app.desktop" ] && rm -f "$APPS_DIR/herdr-app.desktop" && echo "removed $APPS_DIR/herdr-app.desktop"
 [ -f "$ICON" ] && rm -f "$ICON" && echo "removed $ICON"
 if [ -f "$APP/.installed-by-herdr-app-offline" ]; then
   rm -rf "$APP" && echo "removed $APP"
+fi
+MAC_APP="$HOME/Applications/Herdr.app"
+if [ -f "$MAC_APP/.installed-by-herdr-app-offline" ]; then
+  rm -rf "$MAC_APP" && echo "removed $MAC_APP"
 fi
 
 if [ -f "$STATE/hc-link-installed" ]; then

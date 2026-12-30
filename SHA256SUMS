@@ -1,4 +1,6 @@
-a265e6c925c487458406741ffa09d2fa0d3d4bd401a34ed8c01c336108e57c1f  herdr-app-linux-x86_64.tar.gz
-749f31d30e3f4d7e24e2748f74d9cb4a9bdda4c968027abaffb6fb239ffeb694  herdr-app-linux-aarch64.tar.gz
-82ec44043f6894bfdb716b979b87cda43fd7fa46b0104e7b7bd93e64d1a9b877  herdr-core-linux-x86_64.tar.gz
-3a37a454ec63494cf4306db26481fe9db96673d888723701d24f8a992ae8ab8c  herdr-core-linux-aarch64.tar.gz
+bcd5055b2309268cdd9e7fa4b6ddfa3e3abc5c6ffb133dcbe61cea44a4a51d35  herdr-app-linux-x86_64.tar.gz
+cf5f607729cbd2a67142ceeadfb0806cef07c7367e4e87dc3800e53efb8bbfa2  herdr-app-linux-aarch64.tar.gz
+059211c15036c5c71ae5c8dd6b7f628c787d60cfd1d189314f50c88d6a2345dc  herdr-app-macos-aarch64.tar.gz
+c2779a183d8dae5183e08a3492b7fcb24e95d5da26386428365a884a9c02066d  herdr-core-linux-x86_64.tar.gz
+7ea2d4a3ed1d5b8b93331f72666aabf6e219dc73c1791a84ab4ff4a6ef93483d  herdr-core-linux-aarch64.tar.gz
+42627cb9328d181b80aaa82f64e4f404fd7df12f9f8c723269d7208d5ea76d09  herdr-core-macos-aarch64.tar.gz

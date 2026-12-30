@@ -1,6 +1,6 @@
 # herdr-app-offline
 
-[Herdr](https://github.com/herdrdev/herdr-app) 桌面 App 官方預編譯 Linux binary 的離線安裝包，**同時附上 herdr-core (`hc`)**。給封閉內網用：clone（或複製）這個 repo 進去，執行 `install.sh` 就能用，**整個安裝過程不連網路**。適用 Ubuntu 24.04 和 22.04（x86_64 / arm64），不需要 root。**22.04 需要多裝一組較新的 Mesa，見 [Ubuntu 22.04](#ubuntu-2204)。**
+[Herdr](https://github.com/herdrdev/herdr-app) 桌面 App 官方預編譯 binary 的離線安裝包，**同時附上 herdr-core (`hc`)**。給封閉內網用：clone（或複製）這個 repo 進去，執行 `install.sh` 就能用，**整個安裝過程不連網路**。適用 Ubuntu 24.04 和 22.04（x86_64 / arm64）與 macOS Apple Silicon，不需要 root。Intel Mac 官方不支援（需自行編譯）。**22.04 需要多裝一組較新的 Mesa，見 [Ubuntu 22.04](#ubuntu-2204)。**
 
 ## 一行安裝
 
@@ -31,6 +31,10 @@ git clone https://github.com/z9905080/herdr-app-offline.git && cd herdr-app-offl
 - `./install.sh --deps`：先用 `sudo` 安裝執行需要的系統套件（見下一節），再安裝 Herdr。
 - `./install.sh --deps --dry-run`：只列出會裝哪些套件（`apt-get -s` 模擬，不需要 sudo、不會改任何東西）。
 
+### macOS
+
+Apple Silicon 直接 `./install.sh`：把 `Herdr.app` 複製到 `~/Applications`（官方簽章完整保留，ad-hoc 版比照官方安裝程式注入 PATH 後重簽），在 `~/.local/bin` 建 `herdr-app` symlink，並安裝 herdr-core（規則同 Linux）。`--deps` 是 Linux 專用，Mac 上會報錯。Intel Mac 官方不提供 build。
+
 ### `--deps`：自動安裝系統套件
 
 ```bash
@@ -47,8 +51,8 @@ git clone https://github.com/z9905080/herdr-app-offline.git && cd herdr-app-offl
 ### 確認安裝
 
 ```bash
-herdr-app --version   # herdr-app 0.1.12
-hc --version          # hc 0.1.17
+herdr-app --version   # herdr-app 0.1.21
+hc --version          # hc 0.1.23
 herdr-app             # 開啟視窗（需要圖形環境＋Vulkan，見下方）
 ```
 
@@ -190,7 +194,7 @@ herdr-app
 - Herdr 會定期檢查更新（`releases.herdr.dev`），內網連不到只會失敗，不影響使用；可以在設定（Settings → Updates）裡關掉。
 - 意見回饋功能會連 `telemetry.herdr.dev`，內網無法使用。
 - 要升級：在外網更新這個 repo（或等新版），`git pull` 後帶進內網再跑一次 `./install.sh`。herdr-core 會用 `update --from` 平滑升級。
-- 此版本 App 要求 herdr-core ≥ 0.1.11（`core_min`），附的是 0.1.17。
+- 此版本 App 要求 herdr-core ≥ 0.1.11（`core_min`），附的是 0.1.23。
 
 ## 目錄結構
 
@@ -199,31 +203,35 @@ x86_64/herdr-app/    herdr-app-linux-x86_64.tar.gz 解壓後的內容（herdr-ap
 x86_64/herdr-core/   herdr-core-linux-x86_64.tar.gz 解壓後的內容（herdr-core、LICENSE、THIRD-PARTY-NOTICES）
 arm64/herdr-app/     herdr-app-linux-aarch64.tar.gz 解壓後的內容
 arm64/herdr-core/    herdr-core-linux-aarch64.tar.gz 解壓後的內容
+macos-arm64/Herdr.app/   herdr-app-macos-aarch64.tar.gz 解壓後的內容（官方簽章完整保留）
+macos-arm64/herdr-core/  herdr-core-macos-aarch64.tar.gz 解壓後的內容（herdr-core、Herdr Core.app）
 install.sh / uninstall.sh
 SHA256SUMS           原始 tarball 的 SHA256
 ```
 
 ## 來源與驗證
 
-- 版本：**herdr-app 0.1.12**、**herdr-core 0.1.17**（2026-11-03 時 `releases.herdr.dev` 上的最新版）
+- 版本：**herdr-app 0.1.21**、**herdr-core 0.1.23**（2026-12-30 時 `releases.herdr.dev` 上的最新版）
 - 來源：官方 release manifest
-  - <https://releases.herdr.dev/app/latest.json>（→ `app/0.1.12/herdr-app-linux-{x86_64,aarch64}.tar.gz`）
-  - <https://releases.herdr.dev/core/latest.json>（→ `core/0.1.17/herdr-core-linux-{x86_64,aarch64}.tar.gz`）
+  - <https://releases.herdr.dev/app/latest.json>（→ `app/0.1.21/herdr-app-{linux-x86_64,linux-aarch64,macos-aarch64}.tar.gz`）
+  - <https://releases.herdr.dev/core/latest.json>（→ `core/0.1.23/herdr-core-{linux-x86_64,linux-aarch64,macos-aarch64}.tar.gz`）
 - 檔案為官方原檔，未修改，只是解壓。官方沒有提供 GPG/minisign 簽章，只在 manifest 裡提供 SHA256（官方安裝程式也只驗這個）；下載後已逐一比對，全部吻合：
 
 ```
-a265e6c925c487458406741ffa09d2fa0d3d4bd401a34ed8c01c336108e57c1f  herdr-app-linux-x86_64.tar.gz
-749f31d30e3f4d7e24e2748f74d9cb4a9bdda4c968027abaffb6fb239ffeb694  herdr-app-linux-aarch64.tar.gz
-82ec44043f6894bfdb716b979b87cda43fd7fa46b0104e7b7bd93e64d1a9b877  herdr-core-linux-x86_64.tar.gz
-3a37a454ec63494cf4306db26481fe9db96673d888723701d24f8a992ae8ab8c  herdr-core-linux-aarch64.tar.gz
+bcd5055b2309268cdd9e7fa4b6ddfa3e3abc5c6ffb133dcbe61cea44a4a51d35  herdr-app-linux-x86_64.tar.gz
+cf5f607729cbd2a67142ceeadfb0806cef07c7367e4e87dc3800e53efb8bbfa2  herdr-app-linux-aarch64.tar.gz
+059211c15036c5c71ae5c8dd6b7f628c787d60cfd1d189314f50c88d6a2345dc  herdr-app-macos-aarch64.tar.gz
+c2779a183d8dae5183e08a3492b7fcb24e95d5da26386428365a884a9c02066d  herdr-core-linux-x86_64.tar.gz
+7ea2d4a3ed1d5b8b93331f72666aabf6e219dc73c1791a84ab4ff4a6ef93483d  herdr-core-linux-aarch64.tar.gz
+42627cb9328d181b80aaa82f64e4f404fd7df12f9f8c723269d7208d5ea76d09  herdr-core-macos-aarch64.tar.gz
 ```
 
 ## 原始 tarball（Release）
 
-原本的 4 個 `.tar.gz` 和 `SHA256SUMS` 放在 [Release v0.1.12](https://github.com/z9905080/herdr-app-offline/releases/tag/v0.1.12)，可以直接下載：
+原本的 6 個 `.tar.gz` 和 `SHA256SUMS` 放在 [Release v0.1.21](https://github.com/z9905080/herdr-app-offline/releases/tag/v0.1.21)，可以直接下載：
 
 ```bash
-curl -LO https://github.com/z9905080/herdr-app-offline/releases/download/v0.1.12/herdr-app-linux-x86_64.tar.gz
+curl -LO https://github.com/z9905080/herdr-app-offline/releases/download/v0.1.21/herdr-app-linux-x86_64.tar.gz
 ```
 
 ## 授權
